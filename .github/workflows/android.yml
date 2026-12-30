@@ -4,11 +4,13 @@ name: Build Khatkagram APK
 on:
   workflow_dispatch:
   push:
-    branches: [master]
+    branches:
+      - master
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
@@ -21,20 +23,28 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
+          cmdline-tools-version: '15859902'
           packages: 'platform-tools'
 
-      - name: Install Android tools
+      - name: Install project Android components
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+          sdkmanager --sdk_root="${ANDROID_HOME}" --licenses
+          sdkmanager --sdk_root="${ANDROID_HOME}" \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018" \
+            "cmake;3.22.1"
 
-      - name: Build APK
+      - name: Build standalone APK
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon \
-            -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g" \
+          ./gradlew \
+            --no-daemon \
+            --no-parallel \
+            --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g" \
             :TMessagesProj_AppStandalone:assembleAfatStandalone \
             --stacktrace
 
